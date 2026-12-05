@@ -1,29 +1,160 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import argon2 from 'argon2';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
+import { DataSource } from 'typeorm';
+import { AppModule } from '../src/app.module.js';
+import { setupApp } from '../src/app.setup.js';
+import { AdminLevel, Role } from '../src/common/enums.js';
+import { Administrator } from '../src/users/entities/administrator.entity.js';
+import { User } from '../src/users/entities/user.entity.js';
 
-describe('AppController (e2e)', () => {
+const PASSWORD = 'Password123!';
+type Agent = ReturnType<typeof request.agent>;
+
+describe('Clinic platform (e2e)', () => {
   let app: INestApplication<App>;
+  let db: DataSource;
+  let admin: Agent, doctor: Agent, desk: Agent, alice: Agent, bob: Agent;
+  const ids: Record<string, string> = {};
+  const slots: string[] = [];
+  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+  const login = async (email: string) => {
+    const agent = request.agent(app.getHttpServer());
+    await agent.post('/auth/login').send({ email, password: PASSWORD }).expect(200);
+    return agent;
+  };
 
-    app = moduleFixture.createNestApplication();
+  /** Invited users have no password, so tests set one directly. */
+  const setPassword = async (email: string) =>
+    db.getRepository(User).update({ email }, { passwordHash: await argon2.hash(PASSWORD) });
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication();
+    setupApp(app);
     await app.init();
+    db = app.get(DataSource);
+    if (!String(db.options.database).endsWith('_test')) throw new Error('Not a test database');
+    await db.synchronize(true);
+
+    const root = await db.getRepository(User).save({
+      fullName: 'Root', email: 'root@test.local', role: Role.ADMIN,
+      passwordHash: await argon2.hash(PASSWORD),
+    });
+    await db.getRepository(Administrator).insert({ userId: root.id, user: root, adminLevel: AdminLevel.SUPER });
+    admin = await login('root@test.local');
+
+    ids.service = (await admin.post('/services').send({ serviceName: 'General' }).expect(201)).body.id;
+    ids.clinic = (await admin.post('/clinics').send({
+      name: 'Central', location: 'Colombo', contactEmail: 'c@test.local', serviceIds: [ids.service],
+    }).expect(201)).body.id;
+    ids.doctor = (await admin.post('/users').send({
+      fullName: 'Dr. Test', email: 'doc@test.local', role: Role.DOCTOR, specialisation: 'General',
+      licenseNumber: 'L-1', clinicIds: [ids.clinic], serviceIds: [ids.service],
+    }).expect(201)).body.id;
+    await admin.post('/users').send({
+      fullName: 'Desk', email: 'desk@test.local', role: Role.RECEPTIONIST, clinicId: ids.clinic,
+    }).expect(201);
+    await setPassword('doc@test.local');
+    await setPassword('desk@test.local');
+    doctor = await login('doc@test.local');
+    desk = await login('desk@test.local');
+
+    for (const name of ['alice', 'bob']) {
+      const agent = request.agent(app.getHttpServer());
+      ids[name] = (await agent.post('/auth/register')
+        .send({ fullName: name, email: `${name}@test.local`, password: PASSWORD }).expect(201)).body.id;
+      if (name === 'alice') alice = agent; else bob = agent;
+    }
+
+    for (const [startTime, endTime] of [['09:00', '09:30'], ['09:30', '10:00'], ['10:00', '10:30'], ['10:30', '11:00']]) {
+      slots.push((await doctor.post('/schedules')
+        .send({ clinicId: ids.clinic, date: day, startTime, endTime }).expect(201)).body.id);
+    }
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
-  });
-
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
+  });
+
+  it('rejects anonymous users and wrong roles', async () => {
+    await request(app.getHttpServer()).get('/appointments').expect(401);
+    await alice.get('/users').expect(403);
+    await alice.post('/services').send({ serviceName: 'x' }).expect(403);
+    await desk.get('/reports/summary?from=2026-01-01&to=2027-01-01').expect(403);
+  });
+
+  it('does not let registration choose a role', async () => {
+    await request(app.getHttpServer()).post('/auth/register')
+      .send({ fullName: 'x', email: 'x@test.local', password: PASSWORD, role: Role.ADMIN })
+      .expect(400);
+  });
+
+  it('rejects overlapping slots', async () => {
+    await doctor.post('/schedules')
+      .send({ clinicId: ids.clinic, date: day, startTime: '09:15', endTime: '09:45' }).expect(409);
+  });
+
+  it('gives a contested slot to exactly one patient', async () => {
+    const results = await Promise.all(
+      [alice, bob].map((a) => a.post('/appointments').send({ scheduleId: slots[0], serviceId: ids.service })),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+  });
+
+  it('frees the old slot on reschedule and hides other patients', async () => {
+    const booked = (await alice.post('/appointments').send({ scheduleId: slots[1] }).expect(201)).body;
+    await bob.post(`/appointments/${booked.id}/cancel`).send({}).expect(404);
+    await alice.post(`/appointments/${booked.id}/reschedule`).send({ scheduleId: slots[2] }).expect(200);
+    const open = (await alice.get('/schedules/available').expect(200)).body.map((s: { id: string }) => s.id);
+    expect(open).toContain(slots[1]);
+    expect(open).not.toContain(slots[2]);
+    await alice.post(`/appointments/${booked.id}/cancel`).send({ reason: 'busy' }).expect(200);
+    await alice.post('/appointments').send({ scheduleId: slots[2] }).expect(201);
+  });
+
+  it('cancels and notifies when a booked slot is blocked', async () => {
+    const result = await doctor.post(`/schedules/${slots[2]}/block`).expect(200);
+    expect(result.body.notified).toBe(1);
+    const notes = (await alice.get('/notifications').expect(200)).body;
+    expect(notes.some((n: { type: string }) => n.type === 'SCHEDULE_CHANGE')).toBe(true);
+  });
+
+  it('lets the receptionist register a walk-in and book for them', async () => {
+    const walkIn = (await desk.post('/patients')
+      .send({ fullName: 'Walk In', email: 'walk@test.local' }).expect(201)).body;
+    const booked = (await desk.post('/appointments')
+      .send({ scheduleId: slots[3], patientId: walkIn.id }).expect(201)).body;
+    expect(booked.patient.fullName).toBe('Walk In');
+    expect(booked.patient.passwordHash).toBeUndefined();
+    await desk.post(`/appointments/${booked.id}/outcome`).send({ status: 'COMPLETED' }).expect(400);
+  });
+
+  it('resolves a support ticket and exports a PDF report', async () => {
+    const ticket = (await alice.post('/tickets')
+      .send({ type: 'COMPLAINT', subject: 'Wait', description: 'Too long' }).expect(201)).body;
+    const done = await admin.post(`/tickets/${ticket.id}/resolve`).send({ resolution: 'Sorry' }).expect(200);
+    expect(done.body.status).toBe('RESOLVED');
+    const pdf = await admin.get(`/reports/summary.pdf?from=${day}&to=${day}`).expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    for (const agent of [admin, doctor, desk, alice]) await agent.get('/dashboard').expect(200);
+  });
+
+  it('locks an account after five failures until an admin unlocks it', async () => {
+    const attempt = (password: string) =>
+      request(app.getHttpServer()).post('/auth/login').send({ email: 'bob@test.local', password });
+    for (let i = 0; i < 4; i++) await attempt('wrong-password').expect(401);
+    await attempt('wrong-password').expect(423);
+    await attempt(PASSWORD).expect(423);
+    await admin.post(`/users/${ids.bob}/unlock`).expect(201);
+    await attempt(PASSWORD).expect(200);
+  });
+
+  it('blocks a disabled account at once', async () => {
+    await admin.patch(`/users/${ids.bob}`).send({ accountStatus: 'DISABLED' }).expect(200);
+    await bob.get('/appointments').expect(401);
   });
 });
