@@ -34,9 +34,7 @@ export class NotificationsService {
       const saved = await this.notifications.save(
         this.notifications.create({
           user,
-          appointment: input.appointmentId
-            ? { id: input.appointmentId }
-            : null,
+          appointment: input.appointmentId ? { id: input.appointmentId } : null,
           type: input.type,
           message: input.message,
         }),

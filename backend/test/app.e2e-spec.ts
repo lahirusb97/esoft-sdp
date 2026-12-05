@@ -23,41 +23,79 @@ describe('Clinic platform (e2e)', () => {
 
   const login = async (email: string) => {
     const agent = request.agent(app.getHttpServer());
-    await agent.post('/auth/login').send({ email, password: PASSWORD }).expect(200);
+    await agent
+      .post('/auth/login')
+      .send({ email, password: PASSWORD })
+      .expect(200);
     return agent;
   };
 
   /** Invited users have no password, so tests set one directly. */
   const setPassword = async (email: string) =>
-    db.getRepository(User).update({ email }, { passwordHash: await argon2.hash(PASSWORD) });
+    db
+      .getRepository(User)
+      .update({ email }, { passwordHash: await argon2.hash(PASSWORD) });
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     app = module.createNestApplication();
     setupApp(app);
     await app.init();
     db = app.get(DataSource);
-    if (!String(db.options.database).endsWith('_test')) throw new Error('Not a test database');
+    if (!String(db.options.database).endsWith('_test'))
+      throw new Error('Not a test database');
     await db.synchronize(true);
 
     const root = await db.getRepository(User).save({
-      fullName: 'Root', email: 'root@test.local', role: Role.ADMIN,
+      fullName: 'Root',
+      email: 'root@test.local',
+      role: Role.ADMIN,
       passwordHash: await argon2.hash(PASSWORD),
     });
-    await db.getRepository(Administrator).insert({ userId: root.id, user: root, adminLevel: AdminLevel.SUPER });
+    await db
+      .getRepository(Administrator)
+      .insert({ userId: root.id, user: root, adminLevel: AdminLevel.SUPER });
     admin = await login('root@test.local');
 
-    ids.service = (await admin.post('/services').send({ serviceName: 'General' }).expect(201)).body.id;
-    ids.clinic = (await admin.post('/clinics').send({
-      name: 'Central', location: 'Colombo', contactEmail: 'c@test.local', serviceIds: [ids.service],
-    }).expect(201)).body.id;
-    ids.doctor = (await admin.post('/users').send({
-      fullName: 'Dr. Test', email: 'doc@test.local', role: Role.DOCTOR, specialisation: 'General',
-      licenseNumber: 'L-1', clinicIds: [ids.clinic], serviceIds: [ids.service],
-    }).expect(201)).body.id;
-    await admin.post('/users').send({
-      fullName: 'Desk', email: 'desk@test.local', role: Role.RECEPTIONIST, clinicId: ids.clinic,
-    }).expect(201);
+    ids.service = (
+      await admin.post('/services').send({ serviceName: 'General' }).expect(201)
+    ).body.id;
+    ids.clinic = (
+      await admin
+        .post('/clinics')
+        .send({
+          name: 'Central',
+          location: 'Colombo',
+          contactEmail: 'c@test.local',
+          serviceIds: [ids.service],
+        })
+        .expect(201)
+    ).body.id;
+    ids.doctor = (
+      await admin
+        .post('/users')
+        .send({
+          fullName: 'Dr. Test',
+          email: 'doc@test.local',
+          role: Role.DOCTOR,
+          specialisation: 'General',
+          licenseNumber: 'L-1',
+          clinicIds: [ids.clinic],
+          serviceIds: [ids.service],
+        })
+        .expect(201)
+    ).body.id;
+    await admin
+      .post('/users')
+      .send({
+        fullName: 'Desk',
+        email: 'desk@test.local',
+        role: Role.RECEPTIONIST,
+        clinicId: ids.clinic,
+      })
+      .expect(201);
     await setPassword('doc@test.local');
     await setPassword('desk@test.local');
     doctor = await login('doc@test.local');
@@ -65,14 +103,34 @@ describe('Clinic platform (e2e)', () => {
 
     for (const name of ['alice', 'bob']) {
       const agent = request.agent(app.getHttpServer());
-      ids[name] = (await agent.post('/auth/register')
-        .send({ fullName: name, email: `${name}@test.local`, password: PASSWORD }).expect(201)).body.id;
-      if (name === 'alice') alice = agent; else bob = agent;
+      ids[name] = (
+        await agent
+          .post('/auth/register')
+          .send({
+            fullName: name,
+            email: `${name}@test.local`,
+            password: PASSWORD,
+          })
+          .expect(201)
+      ).body.id;
+      if (name === 'alice') alice = agent;
+      else bob = agent;
     }
 
-    for (const [startTime, endTime] of [['09:00', '09:30'], ['09:30', '10:00'], ['10:00', '10:30'], ['10:30', '11:00']]) {
-      slots.push((await doctor.post('/schedules')
-        .send({ clinicId: ids.clinic, date: day, startTime, endTime }).expect(201)).body.id);
+    for (const [startTime, endTime] of [
+      ['09:00', '09:30'],
+      ['09:30', '10:00'],
+      ['10:00', '10:30'],
+      ['10:30', '11:00'],
+    ]) {
+      slots.push(
+        (
+          await doctor
+            .post('/schedules')
+            .send({ clinicId: ids.clinic, date: day, startTime, endTime })
+            .expect(201)
+        ).body.id,
+      );
     }
   });
 
@@ -84,68 +142,130 @@ describe('Clinic platform (e2e)', () => {
     await request(app.getHttpServer()).get('/appointments').expect(401);
     await alice.get('/users').expect(403);
     await alice.post('/services').send({ serviceName: 'x' }).expect(403);
-    await desk.get('/reports/summary?from=2026-01-01&to=2027-01-01').expect(403);
+    await desk
+      .get('/reports/summary?from=2026-01-01&to=2027-01-01')
+      .expect(403);
   });
 
   it('does not let registration choose a role', async () => {
-    await request(app.getHttpServer()).post('/auth/register')
-      .send({ fullName: 'x', email: 'x@test.local', password: PASSWORD, role: Role.ADMIN })
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({
+        fullName: 'x',
+        email: 'x@test.local',
+        password: PASSWORD,
+        role: Role.ADMIN,
+      })
       .expect(400);
   });
 
   it('rejects overlapping slots', async () => {
-    await doctor.post('/schedules')
-      .send({ clinicId: ids.clinic, date: day, startTime: '09:15', endTime: '09:45' }).expect(409);
+    await doctor
+      .post('/schedules')
+      .send({
+        clinicId: ids.clinic,
+        date: day,
+        startTime: '09:15',
+        endTime: '09:45',
+      })
+      .expect(409);
   });
 
   it('gives a contested slot to exactly one patient', async () => {
     const results = await Promise.all(
-      [alice, bob].map((a) => a.post('/appointments').send({ scheduleId: slots[0], serviceId: ids.service })),
+      [alice, bob].map((a) =>
+        a
+          .post('/appointments')
+          .send({ scheduleId: slots[0], serviceId: ids.service }),
+      ),
     );
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 
   it('frees the old slot on reschedule and hides other patients', async () => {
-    const booked = (await alice.post('/appointments').send({ scheduleId: slots[1] }).expect(201)).body;
+    const booked = (
+      await alice
+        .post('/appointments')
+        .send({ scheduleId: slots[1] })
+        .expect(201)
+    ).body;
     await bob.post(`/appointments/${booked.id}/cancel`).send({}).expect(404);
-    await alice.post(`/appointments/${booked.id}/reschedule`).send({ scheduleId: slots[2] }).expect(200);
-    const open = (await alice.get('/schedules/available').expect(200)).body.map((s: { id: string }) => s.id);
+    await alice
+      .post(`/appointments/${booked.id}/reschedule`)
+      .send({ scheduleId: slots[2] })
+      .expect(200);
+    const open = (await alice.get('/schedules/available').expect(200)).body.map(
+      (s: { id: string }) => s.id,
+    );
     expect(open).toContain(slots[1]);
     expect(open).not.toContain(slots[2]);
-    await alice.post(`/appointments/${booked.id}/cancel`).send({ reason: 'busy' }).expect(200);
-    await alice.post('/appointments').send({ scheduleId: slots[2] }).expect(201);
+    await alice
+      .post(`/appointments/${booked.id}/cancel`)
+      .send({ reason: 'busy' })
+      .expect(200);
+    await alice
+      .post('/appointments')
+      .send({ scheduleId: slots[2] })
+      .expect(201);
   });
 
   it('cancels and notifies when a booked slot is blocked', async () => {
-    const result = await doctor.post(`/schedules/${slots[2]}/block`).expect(200);
+    const result = await doctor
+      .post(`/schedules/${slots[2]}/block`)
+      .expect(200);
     expect(result.body.notified).toBe(1);
     const notes = (await alice.get('/notifications').expect(200)).body;
-    expect(notes.some((n: { type: string }) => n.type === 'SCHEDULE_CHANGE')).toBe(true);
+    expect(
+      notes.some((n: { type: string }) => n.type === 'SCHEDULE_CHANGE'),
+    ).toBe(true);
   });
 
   it('lets the receptionist register a walk-in and book for them', async () => {
-    const walkIn = (await desk.post('/patients')
-      .send({ fullName: 'Walk In', email: 'walk@test.local' }).expect(201)).body;
-    const booked = (await desk.post('/appointments')
-      .send({ scheduleId: slots[3], patientId: walkIn.id }).expect(201)).body;
+    const walkIn = (
+      await desk
+        .post('/patients')
+        .send({ fullName: 'Walk In', email: 'walk@test.local' })
+        .expect(201)
+    ).body;
+    const booked = (
+      await desk
+        .post('/appointments')
+        .send({ scheduleId: slots[3], patientId: walkIn.id })
+        .expect(201)
+    ).body;
     expect(booked.patient.fullName).toBe('Walk In');
     expect(booked.patient.passwordHash).toBeUndefined();
-    await desk.post(`/appointments/${booked.id}/outcome`).send({ status: 'COMPLETED' }).expect(400);
+    await desk
+      .post(`/appointments/${booked.id}/outcome`)
+      .send({ status: 'COMPLETED' })
+      .expect(400);
   });
 
   it('resolves a support ticket and exports a PDF report', async () => {
-    const ticket = (await alice.post('/tickets')
-      .send({ type: 'COMPLAINT', subject: 'Wait', description: 'Too long' }).expect(201)).body;
-    const done = await admin.post(`/tickets/${ticket.id}/resolve`).send({ resolution: 'Sorry' }).expect(200);
+    const ticket = (
+      await alice
+        .post('/tickets')
+        .send({ type: 'COMPLAINT', subject: 'Wait', description: 'Too long' })
+        .expect(201)
+    ).body;
+    const done = await admin
+      .post(`/tickets/${ticket.id}/resolve`)
+      .send({ resolution: 'Sorry' })
+      .expect(200);
     expect(done.body.status).toBe('RESOLVED');
-    const pdf = await admin.get(`/reports/summary.pdf?from=${day}&to=${day}`).expect(200);
+    const pdf = await admin
+      .get(`/reports/summary.pdf?from=${day}&to=${day}`)
+      .expect(200);
     expect(pdf.headers['content-type']).toContain('application/pdf');
-    for (const agent of [admin, doctor, desk, alice]) await agent.get('/dashboard').expect(200);
+    for (const agent of [admin, doctor, desk, alice])
+      await agent.get('/dashboard').expect(200);
   });
 
   it('locks an account after five failures until an admin unlocks it', async () => {
     const attempt = (password: string) =>
-      request(app.getHttpServer()).post('/auth/login').send({ email: 'bob@test.local', password });
+      request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email: 'bob@test.local', password });
     for (let i = 0; i < 4; i++) await attempt('wrong-password').expect(401);
     await attempt('wrong-password').expect(423);
     await attempt(PASSWORD).expect(423);
@@ -154,7 +274,10 @@ describe('Clinic platform (e2e)', () => {
   });
 
   it('blocks a disabled account at once', async () => {
-    await admin.patch(`/users/${ids.bob}`).send({ accountStatus: 'DISABLED' }).expect(200);
+    await admin
+      .patch(`/users/${ids.bob}`)
+      .send({ accountStatus: 'DISABLED' })
+      .expect(200);
     await bob.get('/appointments').expect(401);
   });
 });

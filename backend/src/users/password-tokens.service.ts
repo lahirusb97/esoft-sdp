@@ -32,7 +32,9 @@ export class PasswordTokensService {
       userId,
       type: NotificationType.ACCOUNT,
       subject:
-        kind === 'invite' ? 'Set up your clinic account' : 'Reset your password',
+        kind === 'invite'
+          ? 'Set up your clinic account'
+          : 'Reset your password',
       message:
         kind === 'invite'
           ? `An account was created for you. Use the emailed link within ${hours} hours to set your password.`
@@ -51,7 +53,8 @@ export class PasswordTokensService {
       },
       relations: { user: true },
     });
-    if (!match) throw new BadRequestException('This link is invalid or expired');
+    if (!match)
+      throw new BadRequestException('This link is invalid or expired');
     const result = await this.tokens.update(
       { id: match.id, usedAt: IsNull() },
       { usedAt: new Date() },

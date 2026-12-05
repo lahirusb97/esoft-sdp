@@ -1,18 +1,29 @@
-import { IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { AppointmentStatus } from '../../common/enums.js';
 
 export class BookDto {
   @IsUUID()
   scheduleId: string;
 
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   serviceId?: string;
 
   /** Required when a receptionist books for a patient. */
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   patientId?: string;
 
-  @IsOptional() @IsString() @MaxLength(255)
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
   reason?: string;
 }
 
@@ -22,7 +33,9 @@ export class RescheduleDto {
 }
 
 export class CancelDto {
-  @IsOptional() @IsString() @MaxLength(255)
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
   reason?: string;
 }
 
@@ -32,12 +45,15 @@ export class OutcomeDto {
 }
 
 export class AppointmentQueryDto {
-  @IsOptional() @IsEnum(AppointmentStatus)
+  @IsOptional()
+  @IsEnum(AppointmentStatus)
   status?: AppointmentStatus;
 
-  @IsOptional() @IsIn(['upcoming', 'history'])
+  @IsOptional()
+  @IsIn(['upcoming', 'history'])
   view?: 'upcoming' | 'history';
 
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   patientId?: string;
 }

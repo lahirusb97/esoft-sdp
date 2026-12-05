@@ -9,7 +9,12 @@ import { DataSource, EntityManager, ILike, In, Repository } from 'typeorm';
 import { Clinic } from '../clinics/entities/clinic.entity.js';
 import { AccountStatus, Role } from '../common/enums.js';
 import { Service } from '../services/entities/service.entity.js';
-import type { CreateUserDto, ProfileDto, UpdateUserDto, WalkInDto } from './dto/users.dto.js';
+import type {
+  CreateUserDto,
+  ProfileDto,
+  UpdateUserDto,
+  WalkInDto,
+} from './dto/users.dto.js';
 import { Administrator } from './entities/administrator.entity.js';
 import { Doctor } from './entities/doctor.entity.js';
 import { Patient } from './entities/patient.entity.js';
@@ -24,9 +29,13 @@ export async function findAll<T extends Clinic | Service>(
 ): Promise<T[]> {
   if (!ids.length) return [];
   const unique = [...new Set(ids)];
-  const found = (await manager.findBy(entity, { id: In(unique) } as never)) as T[];
+  const found = (await manager.findBy(entity, {
+    id: In(unique),
+  } as never)) as T[];
   if (found.length !== unique.length) {
-    throw new BadRequestException(`Unknown ${entity.name.toLowerCase()} selected`);
+    throw new BadRequestException(
+      `Unknown ${entity.name.toLowerCase()} selected`,
+    );
   }
   return found;
 }
@@ -70,7 +79,9 @@ export class UsersService {
         });
       } else if (dto.role === Role.DOCTOR) {
         if (await m.existsBy(Doctor, { licenseNumber: dto.licenseNumber! })) {
-          throw new ConflictException('This license number is already registered');
+          throw new ConflictException(
+            'This license number is already registered',
+          );
         }
         await m.save(
           m.create(Doctor, {

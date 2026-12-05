@@ -5,15 +5,34 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, LessThan, MoreThan, MoreThanOrEqual, Not } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  LessThan,
+  MoreThan,
+  MoreThanOrEqual,
+  Not,
+} from 'typeorm';
 import { Appointment } from '../appointments/entities/appointment.entity.js';
-import { AccountStatus, AppointmentStatus, NotificationType, ScheduleStatus } from '../common/enums.js';
+import {
+  AccountStatus,
+  AppointmentStatus,
+  NotificationType,
+  ScheduleStatus,
+} from '../common/enums.js';
 import { describeSlot, slotStart, today } from '../common/time.js';
 import { patientView } from '../common/views.js';
-import { NotificationsService, type NotifyInput } from '../notifications/notifications.service.js';
+import {
+  NotificationsService,
+  type NotifyInput,
+} from '../notifications/notifications.service.js';
 import { Doctor } from '../users/entities/doctor.entity.js';
 import { defined } from '../users/users.service.js';
-import type { CreateScheduleDto, SlotQueryDto, UpdateScheduleDto } from './dto/schedule.dto.js';
+import type {
+  CreateScheduleDto,
+  SlotQueryDto,
+  UpdateScheduleDto,
+} from './dto/schedule.dto.js';
 import { Schedule } from './entities/schedule.entity.js';
 import { assertServiceAvailable } from './rules.js';
 
@@ -34,7 +53,10 @@ export class SchedulesService {
           ...(query.doctorId && { userId: query.doctorId }),
           user: { accountStatus: AccountStatus.ACTIVE },
         },
-        clinic: { isActive: true, ...(query.clinicId && { id: query.clinicId }) },
+        clinic: {
+          isActive: true,
+          ...(query.clinicId && { id: query.clinicId }),
+        },
       },
       relations: {
         doctor: { user: true, services: true },
@@ -51,7 +73,9 @@ export class SchedulesService {
           s.appointments.every((a) => a.status === AppointmentStatus.CANCELLED),
       )
       .map((s) => {
-        const offered = new Set(s.clinic.services.filter((x) => x.isActive).map((x) => x.id));
+        const offered = new Set(
+          s.clinic.services.filter((x) => x.isActive).map((x) => x.id),
+        );
         return {
           id: s.id,
           date: s.date,
@@ -69,7 +93,10 @@ export class SchedulesService {
             .map((x) => ({ id: x.id, serviceName: x.serviceName })),
         };
       })
-      .filter((s) => !query.serviceId || s.services.some((x) => x.id === query.serviceId));
+      .filter(
+        (s) =>
+          !query.serviceId || s.services.some((x) => x.id === query.serviceId),
+      );
   }
 
   async mine(doctorId: string, from = today()) {
@@ -83,12 +110,18 @@ export class SchedulesService {
       order: { date: 'ASC', startTime: 'ASC' },
     });
     return slots.map(({ appointments, clinic, ...s }) => {
-      const active = appointments.find((a) => a.status !== AppointmentStatus.CANCELLED);
+      const active = appointments.find(
+        (a) => a.status !== AppointmentStatus.CANCELLED,
+      );
       return {
         ...s,
         clinic: { id: clinic.id, name: clinic.name },
         appointment: active
-          ? { id: active.id, status: active.status, patient: patientView(active.patient) }
+          ? {
+              id: active.id,
+              status: active.status,
+              patient: patientView(active.patient),
+            }
           : null,
       };
     });
@@ -123,21 +156,38 @@ export class SchedulesService {
       };
       await this.validate(m, doctorId, next, id);
       if (active?.service) {
-        await assertServiceAvailable(m, active.service.id, doctorId, next.clinicId);
+        await assertServiceAvailable(
+          m,
+          active.service.id,
+          doctorId,
+          next.clinicId,
+        );
       }
       const moved =
         next.clinicId !== slot.clinic.id ||
         next.date !== slot.date ||
         next.startTime.slice(0, 5) !== slot.startTime.slice(0, 5) ||
         next.endTime.slice(0, 5) !== slot.endTime.slice(0, 5) ||
-        (dto.consultationType !== undefined && dto.consultationType !== slot.consultationType);
+        (dto.consultationType !== undefined &&
+          dto.consultationType !== slot.consultationType);
       const { clinicId, ...times } = next;
-      Object.assign(slot, times, defined({ consultationType: dto.consultationType }), {
-        clinic: { id: clinicId },
-      });
+      Object.assign(
+        slot,
+        times,
+        defined({ consultationType: dto.consultationType }),
+        {
+          clinic: { id: clinicId },
+        },
+      );
       await m.save(slot);
       return moved && active
-        ? [this.notice(active, `Your appointment was changed by the clinic. It is now on ${describeSlot(slot)}.`, 'Appointment changed')]
+        ? [
+            this.notice(
+              active,
+              `Your appointment was changed by the clinic. It is now on ${describeSlot(slot)}.`,
+              'Appointment changed',
+            ),
+          ]
         : [];
     });
     await this.send(notices);
@@ -175,13 +225,23 @@ export class SchedulesService {
         status: AppointmentStatus.CANCELLED,
         cancelReason: 'The doctor is no longer available',
       });
-      return [this.notice(active, `Your appointment on ${describeSlot(slot)} was cancelled because the doctor is no longer available. Please book another time.`, 'Appointment cancelled by the clinic')];
+      return [
+        this.notice(
+          active,
+          `Your appointment on ${describeSlot(slot)} was cancelled because the doctor is no longer available. Please book another time.`,
+          'Appointment cancelled by the clinic',
+        ),
+      ];
     });
     await this.send(notices);
     return { notified: notices.length };
   }
 
-  private notice(a: Appointment, message: string, subject: string): NotifyInput {
+  private notice(
+    a: Appointment,
+    message: string,
+    subject: string,
+  ): NotifyInput {
     return {
       userId: a.patient.userId,
       appointmentId: a.id,
@@ -197,11 +257,17 @@ export class SchedulesService {
 
   /** Serialises slot changes for one doctor so overlaps cannot slip through. */
   private async lockDoctor(m: EntityManager, doctorId: string) {
-    await m.findOne(Doctor, { where: { userId: doctorId }, lock: { mode: 'pessimistic_write' } });
+    await m.findOne(Doctor, {
+      where: { userId: doctorId },
+      lock: { mode: 'pessimistic_write' },
+    });
   }
 
   private async lockSlot(m: EntityManager, doctorId: string, id: string) {
-    await m.findOne(Schedule, { where: { id }, lock: { mode: 'pessimistic_write' } });
+    await m.findOne(Schedule, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
     const slot = await m.findOne(Schedule, {
       where: { id, doctor: { userId: doctorId } },
       relations: { clinic: true },
@@ -222,7 +288,12 @@ export class SchedulesService {
   private async validate(
     m: EntityManager,
     doctorId: string,
-    slot: { clinicId: string; date: string; startTime: string; endTime: string },
+    slot: {
+      clinicId: string;
+      date: string;
+      startTime: string;
+      endTime: string;
+    },
     ignoreId?: string,
   ) {
     if (slot.endTime.slice(0, 5) <= slot.startTime.slice(0, 5)) {
@@ -235,7 +306,8 @@ export class SchedulesService {
       userId: doctorId,
       clinics: { id: slot.clinicId, isActive: true },
     });
-    if (!worksThere) throw new BadRequestException('You do not work at this clinic');
+    if (!worksThere)
+      throw new BadRequestException('You do not work at this clinic');
     const overlap = await m.existsBy(Schedule, {
       ...(ignoreId && { id: Not(ignoreId) }),
       doctor: { userId: doctorId },
@@ -244,6 +316,7 @@ export class SchedulesService {
       startTime: LessThan(slot.endTime),
       endTime: MoreThan(slot.startTime),
     });
-    if (overlap) throw new ConflictException('This overlaps another of your slots');
+    if (overlap)
+      throw new ConflictException('This overlaps another of your slots');
   }
 }

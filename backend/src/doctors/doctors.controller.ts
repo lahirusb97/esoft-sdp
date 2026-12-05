@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { CurrentUser, Roles, type AuthUser } from '../common/decorators.js';
 import { Role } from '../common/enums.js';
@@ -19,7 +27,10 @@ export class DoctorsController {
     @Query('clinicId') clinicId?: string,
     @Query('serviceId') serviceId?: string,
   ) {
-    return this.doctors.list({ search, clinicId, serviceId }, user.role !== Role.ADMIN);
+    return this.doctors.list(
+      { search, clinicId, serviceId },
+      user.role !== Role.ADMIN,
+    );
   }
 
   @Patch(':id')

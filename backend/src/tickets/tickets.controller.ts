@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { CurrentUser, Roles, type AuthUser } from '../common/decorators.js';
 import { Role } from '../common/enums.js';
@@ -22,7 +30,12 @@ export class TicketsController {
   @Roles(Role.PATIENT)
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateTicketDto) {
     const ticket = await this.tickets.create(user.id, dto);
-    await this.audit.record(user.id, 'ticket.create', 'support_ticket', ticket.id);
+    await this.audit.record(
+      user.id,
+      'ticket.create',
+      'support_ticket',
+      ticket.id,
+    );
     return ticket;
   }
 

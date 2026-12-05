@@ -13,7 +13,12 @@ import { AuditService } from '../audit/audit.service.js';
 import { CurrentUser, Roles, type AuthUser } from '../common/decorators.js';
 import { Role } from '../common/enums.js';
 import { patientView } from '../common/views.js';
-import { CreateUserDto, ProfileDto, UpdateUserDto, WalkInDto } from './dto/users.dto.js';
+import {
+  CreateUserDto,
+  ProfileDto,
+  UpdateUserDto,
+  WalkInDto,
+} from './dto/users.dto.js';
 import { UsersService } from './users.service.js';
 
 @Controller()

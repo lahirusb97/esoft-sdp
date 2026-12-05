@@ -21,9 +21,11 @@ export class DashboardService {
     const all = await this.appointments.list(user, {});
     const upcoming = await this.appointments.list(user, { view: 'upcoming' });
     const todays = all.filter(
-      (a) => a.schedule.date === today() && a.status !== AppointmentStatus.CANCELLED,
+      (a) =>
+        a.schedule.date === today() && a.status !== AppointmentStatus.CANCELLED,
     );
-    const count = (status: AppointmentStatus) => all.filter((a) => a.status === status).length;
+    const count = (status: AppointmentStatus) =>
+      all.filter((a) => a.status === status).length;
     const stat = (label: string, value: number) => ({ label, value });
 
     if (user.role === Role.PATIENT) {
@@ -48,10 +50,15 @@ export class DashboardService {
           stat("Today's appointments", todays.length),
           stat('Patients', await this.db.getRepository(Patient).count()),
           stat('Doctors', await this.db.getRepository(Doctor).count()),
-          stat('Active clinics', await this.db.getRepository(Clinic).countBy({ isActive: true })),
+          stat(
+            'Active clinics',
+            await this.db.getRepository(Clinic).countBy({ isActive: true }),
+          ),
           stat(
             'Open support tickets',
-            await this.db.getRepository(SupportTicket).countBy({ status: Not(TicketStatus.RESOLVED) }),
+            await this.db
+              .getRepository(SupportTicket)
+              .countBy({ status: Not(TicketStatus.RESOLVED) }),
           ),
         ],
         listTitle: "Today's appointments",

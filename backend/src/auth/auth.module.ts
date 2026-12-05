@@ -12,10 +12,13 @@ import { AuthService } from './auth.service.js';
     UsersModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '8h' },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.getOrThrow<string>('JWT_SECRET');
+        if (secret === 'change-me' && process.env.NODE_ENV === 'production') {
+          throw new Error('Set a real JWT_SECRET before running in production');
+        }
+        return { secret, signOptions: { expiresIn: '8h' } };
+      },
     }),
   ],
   controllers: [AuthController],

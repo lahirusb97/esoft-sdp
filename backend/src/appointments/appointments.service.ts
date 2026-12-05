@@ -6,9 +6,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, FindOptionsWhere, Not, QueryFailedError } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  FindOptionsWhere,
+  Not,
+  QueryFailedError,
+} from 'typeorm';
 import type { AuthUser } from '../common/decorators.js';
-import { AccountStatus, AppointmentStatus, NotificationType, Role, ScheduleStatus } from '../common/enums.js';
+import {
+  AccountStatus,
+  AppointmentStatus,
+  NotificationType,
+  Role,
+  ScheduleStatus,
+} from '../common/enums.js';
 import { describeSlot, slotStart } from '../common/time.js';
 import { appointmentRelations, appointmentView } from '../common/views.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -16,7 +28,13 @@ import { Schedule } from '../schedules/entities/schedule.entity.js';
 import { assertServiceAvailable } from '../schedules/rules.js';
 import { Patient } from '../users/entities/patient.entity.js';
 import { Receptionist } from '../users/entities/receptionist.entity.js';
-import type { AppointmentQueryDto, BookDto, CancelDto, OutcomeDto, RescheduleDto } from './dto/appointment.dto.js';
+import type {
+  AppointmentQueryDto,
+  BookDto,
+  CancelDto,
+  OutcomeDto,
+  RescheduleDto,
+} from './dto/appointment.dto.js';
 import { Appointment } from './entities/appointment.entity.js';
 
 const SLOT_TAKEN = 'This time slot has just been taken';
@@ -45,17 +63,24 @@ export class AppointmentsService {
       a.status === AppointmentStatus.BOOKED && slotStart(a.schedule) > now;
     return query.view === 'upcoming'
       ? all.filter(upcoming).map(appointmentView)
-      : all.filter((a) => !upcoming(a)).reverse().map(appointmentView);
+      : all
+          .filter((a) => !upcoming(a))
+          .reverse()
+          .map(appointmentView);
   }
 
   async book(user: AuthUser, dto: BookDto) {
     const patientId = user.role === Role.PATIENT ? user.id : dto.patientId;
     if (!patientId) throw new BadRequestException('Choose a patient');
-    const desk = user.role === Role.RECEPTIONIST ? await this.desk(user.id) : null;
+    const desk =
+      user.role === Role.RECEPTIONIST ? await this.desk(user.id) : null;
 
     const id = await this.claim(async (m) => {
       const patient = await m.findOne(Patient, {
-        where: { userId: patientId, user: { accountStatus: AccountStatus.ACTIVE } },
+        where: {
+          userId: patientId,
+          user: { accountStatus: AccountStatus.ACTIVE },
+        },
       });
       if (!patient) throw new NotFoundException('Patient not found');
       const slot = await this.openSlot(m, dto.scheduleId);
@@ -63,7 +88,12 @@ export class AppointmentsService {
         throw new ForbiddenException('You can only book at your own clinic');
       }
       if (dto.serviceId) {
-        await assertServiceAvailable(m, dto.serviceId, slot.doctor.userId, slot.clinic.id);
+        await assertServiceAvailable(
+          m,
+          dto.serviceId,
+          slot.doctor.userId,
+          slot.clinic.id,
+        );
       }
       const saved = await m.insert(Appointment, {
         patient: { userId: patientId },
@@ -74,7 +104,12 @@ export class AppointmentsService {
       });
       return saved.identifiers[0].id as string;
     });
-    return this.announce(id, NotificationType.BOOKING, 'Appointment confirmed', 'Your appointment is confirmed for');
+    return this.announce(
+      id,
+      NotificationType.BOOKING,
+      'Appointment confirmed',
+      'Your appointment is confirmed for',
+    );
   }
 
   async reschedule(user: AuthUser, id: string, dto: RescheduleDto) {
@@ -84,16 +119,29 @@ export class AppointmentsService {
         throw new BadRequestException('Choose a different time');
       }
       const slot = await this.openSlot(m, dto.scheduleId);
-      if (user.role === Role.RECEPTIONIST && slot.clinic.id !== appointment.schedule.clinic.id) {
+      if (
+        user.role === Role.RECEPTIONIST &&
+        slot.clinic.id !== appointment.schedule.clinic.id
+      ) {
         throw new ForbiddenException('You can only book at your own clinic');
       }
       if (appointment.service) {
-        await assertServiceAvailable(m, appointment.service.id, slot.doctor.userId, slot.clinic.id);
+        await assertServiceAvailable(
+          m,
+          appointment.service.id,
+          slot.doctor.userId,
+          slot.clinic.id,
+        );
       }
       await m.update(Appointment, id, { schedule: { id: slot.id } });
       return id;
     });
-    return this.announce(id, NotificationType.RESCHEDULE, 'Appointment rescheduled', 'Your appointment was moved to');
+    return this.announce(
+      id,
+      NotificationType.RESCHEDULE,
+      'Appointment rescheduled',
+      'Your appointment was moved to',
+    );
   }
 
   async cancel(user: AuthUser, id: string, dto: CancelDto) {
@@ -104,7 +152,12 @@ export class AppointmentsService {
         cancelReason: dto.reason ?? null,
       });
     });
-    return this.announce(id, NotificationType.CANCELLATION, 'Appointment cancelled', 'Your appointment was cancelled. It was booked for');
+    return this.announce(
+      id,
+      NotificationType.CANCELLATION,
+      'Appointment cancelled',
+      'Your appointment was cancelled. It was booked for',
+    );
   }
 
   async outcome(user: AuthUser, id: string, dto: OutcomeDto) {
@@ -138,7 +191,10 @@ export class AppointmentsService {
 
   private async openSlot(m: EntityManager, id: string): Promise<Schedule> {
     // Lock first, without joins, so concurrent bookings of this slot queue up.
-    await m.findOne(Schedule, { where: { id }, lock: { mode: 'pessimistic_write' } });
+    await m.findOne(Schedule, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
     const slot = await m.findOne(Schedule, {
       where: { id },
       relations: { doctor: { user: true }, clinic: true },
@@ -166,14 +222,20 @@ export class AppointmentsService {
     if (appointment.status !== AppointmentStatus.BOOKED) {
       throw new BadRequestException('Only booked appointments can be changed');
     }
-    if (user.role === Role.PATIENT && slotStart(appointment.schedule) <= new Date()) {
+    if (
+      user.role === Role.PATIENT &&
+      slotStart(appointment.schedule) <= new Date()
+    ) {
       throw new BadRequestException('Past appointments cannot be changed');
     }
     return appointment;
   }
 
   private async owned(m: EntityManager, user: AuthUser, id: string) {
-    await m.findOne(Appointment, { where: { id }, lock: { mode: 'pessimistic_write' } });
+    await m.findOne(Appointment, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
     const appointment = await m.findOne(Appointment, {
       where: { ...(await this.scope(user)), id },
       relations: appointmentRelations,
@@ -190,7 +252,9 @@ export class AppointmentsService {
       case Role.DOCTOR:
         return { schedule: { doctor: { userId: user.id } } };
       case Role.RECEPTIONIST:
-        return { schedule: { clinic: { id: (await this.desk(user.id)).clinic.id } } };
+        return {
+          schedule: { clinic: { id: (await this.desk(user.id)).clinic.id } },
+        };
       default:
         return {};
     }
@@ -213,7 +277,12 @@ export class AppointmentsService {
     return appointmentView(appointment);
   }
 
-  private async announce(id: string, type: NotificationType, subject: string, lead: string) {
+  private async announce(
+    id: string,
+    type: NotificationType,
+    subject: string,
+    lead: string,
+  ) {
     const view = await this.view(id);
     await this.notifications.notify({
       userId: view.patient.id,

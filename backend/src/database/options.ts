@@ -1,6 +1,15 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { DataSourceOptions } from 'typeorm';
 import { entities } from './entities.js';
 import { SnakeNamingStrategy } from './snake-naming.strategy.js';
+
+// Glob patterns need forward slashes, including on Windows.
+const migrations = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'migrations',
+  '*.js',
+).replaceAll('\\', '/');
 
 export function databaseOptions(
   env: (key: string) => string | undefined,
@@ -13,7 +22,7 @@ export function databaseOptions(
     password: env('DB_PASSWORD') ?? 'postgres',
     database: env('DB_NAME') ?? 'esoft',
     entities,
-    migrations: [new URL('./migrations/*.js', import.meta.url).pathname],
+    migrations: [migrations],
     namingStrategy: new SnakeNamingStrategy(),
     uuidExtension: 'pgcrypto',
     synchronize: false,

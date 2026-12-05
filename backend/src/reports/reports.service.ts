@@ -23,7 +23,10 @@ export class ReportsService {
     if (from > to) throw new BadRequestException('"From" must be before "to"');
     const appointments = await this.db.getRepository(Appointment).find({
       where: {
-        schedule: { date: Between(from, to), ...(clinicId && { clinic: { id: clinicId } }) },
+        schedule: {
+          date: Between(from, to),
+          ...(clinicId && { clinic: { id: clinicId } }),
+        },
       },
       relations: appointmentRelations,
     });
@@ -31,7 +34,13 @@ export class ReportsService {
       const rows = new Map<string, Row>();
       for (const a of appointments) {
         const name = key(a);
-        const row = rows.get(name) ?? { name, total: 0, completed: 0, cancelled: 0, noShow: 0 };
+        const row = rows.get(name) ?? {
+          name,
+          total: 0,
+          completed: 0,
+          cancelled: 0,
+          noShow: 0,
+        };
         row.total += 1;
         if (a.status === AppointmentStatus.COMPLETED) row.completed += 1;
         if (a.status === AppointmentStatus.CANCELLED) row.cancelled += 1;
@@ -45,12 +54,17 @@ export class ReportsService {
       from,
       to,
       totals: group(() => 'All appointments')[0] ?? {
-        name: 'All appointments', total: 0, completed: 0, cancelled: 0, noShow: 0,
+        name: 'All appointments',
+        total: 0,
+        completed: 0,
+        cancelled: 0,
+        noShow: 0,
       },
       byClinic: group((a) => a.schedule.clinic.name),
       byDoctor: group((a) => a.schedule.doctor.user.fullName),
       byService: group((a) => a.service?.serviceName ?? 'No service chosen'),
-      openTickets: tickets.filter((t) => t.status !== TicketStatus.RESOLVED).length,
+      openTickets: tickets.filter((t) => t.status !== TicketStatus.RESOLVED)
+        .length,
     };
   }
 
@@ -88,7 +102,9 @@ export class ReportsService {
       doc.moveDown(0.3);
       line(['Name', 'Total', 'Completed', 'Cancelled', 'No-show'], true);
       if (!rows.length) line(['No appointments in this period']);
-      rows.forEach((r) => line([r.name, r.total, r.completed, r.cancelled, r.noShow]));
+      rows.forEach((r) =>
+        line([r.name, r.total, r.completed, r.cancelled, r.noShow]),
+      );
     };
     table('Summary', [report.totals]);
     table('By clinic', report.byClinic);

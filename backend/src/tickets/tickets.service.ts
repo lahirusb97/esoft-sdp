@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { AuthUser } from '../common/decorators.js';
@@ -13,7 +17,8 @@ const relations = { patient: { user: true }, admin: { user: true } } as const;
 @Injectable()
 export class TicketsService {
   constructor(
-    @InjectRepository(SupportTicket) private readonly tickets: Repository<SupportTicket>,
+    @InjectRepository(SupportTicket)
+    private readonly tickets: Repository<SupportTicket>,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -35,7 +40,10 @@ export class TicketsService {
 
   async take(adminId: string, id: string) {
     await this.unresolved(id);
-    await this.tickets.update(id, { admin: { userId: adminId }, status: TicketStatus.IN_PROGRESS });
+    await this.tickets.update(id, {
+      admin: { userId: adminId },
+      status: TicketStatus.IN_PROGRESS,
+    });
     return ticketView(await this.get(id));
   }
 

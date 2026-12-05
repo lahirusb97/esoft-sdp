@@ -13,7 +13,11 @@ import { AccountStatus, Role } from '../common/enums.js';
 import { User } from '../users/entities/user.entity.js';
 import { PasswordTokensService } from '../users/password-tokens.service.js';
 import { UsersService } from '../users/users.service.js';
-import type { LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto.js';
+import type {
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto/auth.dto.js';
 
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
@@ -59,7 +63,13 @@ export class AuthService {
       const { failedLoginAttempts } = await this.users.findOneByOrFail({
         id: user.id,
       });
-      await this.audit.record(user.id, 'auth.login_failed', 'user', user.id, ip);
+      await this.audit.record(
+        user.id,
+        'auth.login_failed',
+        'user',
+        user.id,
+        ip,
+      );
       if (failedLoginAttempts >= MAX_FAILED_LOGINS) {
         await this.users.update(user.id, {
           failedLoginAttempts: 0,

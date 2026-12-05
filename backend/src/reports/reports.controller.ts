@@ -7,13 +7,16 @@ import { ReportsService } from './reports.service.js';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class ReportQueryDto {
-  @Matches(DATE) @IsDateString()
+  @Matches(DATE)
+  @IsDateString()
   from: string;
 
-  @Matches(DATE) @IsDateString()
+  @Matches(DATE)
+  @IsDateString()
   to: string;
 
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   clinicId?: string;
 }
 
@@ -29,9 +32,12 @@ export class ReportsController {
 
   @Get('summary.pdf')
   async pdf(@Query() q: ReportQueryDto) {
-    return new StreamableFile(await this.reports.pdf(q.from, q.to, q.clinicId), {
-      type: 'application/pdf',
-      disposition: `attachment; filename="report-${q.from}-to-${q.to}.pdf"`,
-    });
+    return new StreamableFile(
+      await this.reports.pdf(q.from, q.to, q.clinicId),
+      {
+        type: 'application/pdf',
+        disposition: `attachment; filename="report-${q.from}-to-${q.to}.pdf"`,
+      },
+    );
   }
 }

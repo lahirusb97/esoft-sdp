@@ -1,9 +1,19 @@
 import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
 import type { CookieOptions, Response } from 'express';
-import { ClientIp, CurrentUser, Public, type AuthUser } from '../common/decorators.js';
+import {
+  ClientIp,
+  CurrentUser,
+  Public,
+  type AuthUser,
+} from '../common/decorators.js';
 import { AUTH_COOKIE } from '../common/guards.js';
 import { AuthService } from './auth.service.js';
-import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto.js';
+import {
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto/auth.dto.js';
 
 const SESSION_HOURS = 8;
 

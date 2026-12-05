@@ -39,9 +39,20 @@ try {
     );
 
     const admin = await user('Admin User', 'admin@clinic.local', Role.ADMIN);
-    await m.save(m.create(Administrator, { userId: admin.id, user: admin, adminLevel: AdminLevel.SUPER, clinics: [clinic] }));
+    await m.save(
+      m.create(Administrator, {
+        userId: admin.id,
+        user: admin,
+        adminLevel: AdminLevel.SUPER,
+        clinics: [clinic],
+      }),
+    );
 
-    const doctorUser = await user('Dr. Silva', 'doctor@clinic.local', Role.DOCTOR);
+    const doctorUser = await user(
+      'Dr. Silva',
+      'doctor@clinic.local',
+      Role.DOCTOR,
+    );
     const doctor = await m.save(
       m.create(Doctor, {
         userId: doctorUser.id,
@@ -53,21 +64,46 @@ try {
       }),
     );
 
-    const desk = await user('Kamala Perera', 'reception@clinic.local', Role.RECEPTIONIST);
-    await m.save(m.create(Receptionist, { userId: desk.id, user: desk, clinic, deskExtension: '101' }));
+    const desk = await user(
+      'Kamala Perera',
+      'reception@clinic.local',
+      Role.RECEPTIONIST,
+    );
+    await m.save(
+      m.create(Receptionist, {
+        userId: desk.id,
+        user: desk,
+        clinic,
+        deskExtension: '101',
+      }),
+    );
 
-    const patient = await user('Nimal Fernando', 'patient@clinic.local', Role.PATIENT);
+    const patient = await user(
+      'Nimal Fernando',
+      'patient@clinic.local',
+      Role.PATIENT,
+    );
     await m.save(m.create(Patient, { userId: patient.id, user: patient }));
 
     // Slots for the next five days.
     const base = new Date(`${today()}T12:00:00`);
     for (let day = 1; day <= 5; day++) {
-      const date = new Date(base.getTime() + day * 86_400_000).toISOString().slice(0, 10);
-      for (const [startTime, endTime] of [['09:00', '09:30'], ['09:30', '10:00'], ['10:00', '10:30']]) {
-        await m.save(m.create(Schedule, { doctor, clinic, date, startTime, endTime }));
+      const date = new Date(base.getTime() + day * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      for (const [startTime, endTime] of [
+        ['09:00', '09:30'],
+        ['09:30', '10:00'],
+        ['10:00', '10:30'],
+      ]) {
+        await m.save(
+          m.create(Schedule, { doctor, clinic, date, startTime, endTime }),
+        );
       }
     }
-    console.log(`Demo data created. Password for every demo account: ${DEMO_PASSWORD}`);
+    console.log(
+      `Demo data created. Password for every demo account: ${DEMO_PASSWORD}`,
+    );
   });
 } finally {
   await dataSource.destroy();

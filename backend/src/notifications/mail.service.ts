@@ -11,7 +11,8 @@ export class MailService {
   constructor(config: ConfigService) {
     const host = config.get<string>('SMTP_HOST');
     const user = config.get<string>('SMTP_USER');
-    this.from = config.get('MAIL_FROM') || 'MediCare Clinic <no-reply@clinic.local>';
+    this.from =
+      config.get('MAIL_FROM') || 'MediCare Clinic <no-reply@clinic.local>';
     this.transport = host
       ? createTransport({
           host,

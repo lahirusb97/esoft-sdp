@@ -1,8 +1,23 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { CurrentUser, Roles, type AuthUser } from '../common/decorators.js';
 import { Role } from '../common/enums.js';
-import { CreateScheduleDto, SlotQueryDto, UpdateScheduleDto } from './dto/schedule.dto.js';
+import {
+  CreateScheduleDto,
+  SlotQueryDto,
+  UpdateScheduleDto,
+} from './dto/schedule.dto.js';
 import { SchedulesService } from './schedules.service.js';
 
 @Controller('schedules')
@@ -20,7 +35,10 @@ export class SchedulesController {
   @Get('mine')
   @Roles(Role.DOCTOR)
   mine(@CurrentUser() user: AuthUser, @Query('from') from?: string) {
-    return this.schedules.mine(user.id, from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : undefined);
+    return this.schedules.mine(
+      user.id,
+      from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : undefined,
+    );
   }
 
   @Post()
@@ -46,7 +64,10 @@ export class SchedulesController {
   @Post(':id/block')
   @HttpCode(200)
   @Roles(Role.DOCTOR)
-  async block(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  async block(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     const result = await this.schedules.block(user.id, id);
     await this.audit.record(user.id, 'schedule.block', 'schedule', id);
     return result;
@@ -55,7 +76,10 @@ export class SchedulesController {
   @Post(':id/unblock')
   @HttpCode(200)
   @Roles(Role.DOCTOR)
-  async unblock(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  async unblock(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     const result = await this.schedules.unblock(user.id, id);
     await this.audit.record(user.id, 'schedule.unblock', 'schedule', id);
     return result;
@@ -63,7 +87,10 @@ export class SchedulesController {
 
   @Delete(':id')
   @Roles(Role.DOCTOR)
-  async remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     const result = await this.schedules.remove(user.id, id);
     await this.audit.record(user.id, 'schedule.delete', 'schedule', id);
     return result;

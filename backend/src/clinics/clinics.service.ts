@@ -33,7 +33,11 @@ export class ClinicsService {
     if (!clinic) throw new NotFoundException('Clinic not found');
     Object.assign(clinic, defined(dto));
     if (serviceIds) {
-      clinic.services = await findAll(this.clinics.manager, Service, serviceIds);
+      clinic.services = await findAll(
+        this.clinics.manager,
+        Service,
+        serviceIds,
+      );
     }
     return this.clinics.save(clinic);
   }

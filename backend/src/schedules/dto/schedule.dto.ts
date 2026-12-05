@@ -1,4 +1,10 @@
-import { IsDateString, IsEnum, IsOptional, IsUUID, Matches } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsOptional,
+  IsUUID,
+  Matches,
+} from 'class-validator';
 import { ConsultationType } from '../../common/enums.js';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d(:00)?$/;
@@ -8,7 +14,8 @@ export class CreateScheduleDto {
   @IsUUID()
   clinicId: string;
 
-  @Matches(DATE) @IsDateString()
+  @Matches(DATE)
+  @IsDateString()
   date: string;
 
   @Matches(TIME)
@@ -17,37 +24,49 @@ export class CreateScheduleDto {
   @Matches(TIME)
   endTime: string;
 
-  @IsOptional() @IsEnum(ConsultationType)
+  @IsOptional()
+  @IsEnum(ConsultationType)
   consultationType?: ConsultationType;
 }
 
 export class UpdateScheduleDto {
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   clinicId?: string;
 
-  @IsOptional() @Matches(DATE) @IsDateString()
+  @IsOptional()
+  @Matches(DATE)
+  @IsDateString()
   date?: string;
 
-  @IsOptional() @Matches(TIME)
+  @IsOptional()
+  @Matches(TIME)
   startTime?: string;
 
-  @IsOptional() @Matches(TIME)
+  @IsOptional()
+  @Matches(TIME)
   endTime?: string;
 
-  @IsOptional() @IsEnum(ConsultationType)
+  @IsOptional()
+  @IsEnum(ConsultationType)
   consultationType?: ConsultationType;
 }
 
 export class SlotQueryDto {
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   doctorId?: string;
 
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   clinicId?: string;
 
-  @IsOptional() @IsUUID()
+  @IsOptional()
+  @IsUUID()
   serviceId?: string;
 
-  @IsOptional() @Matches(DATE) @IsDateString()
+  @IsOptional()
+  @Matches(DATE)
+  @IsDateString()
   date?: string;
 }
