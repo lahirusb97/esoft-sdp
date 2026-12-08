@@ -11,7 +11,13 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { AccountStatus, AdminLevel, Gender, Role } from '../../common/enums.js';
+import {
+  AccountStatus,
+  AdminLevel,
+  ConsultationType,
+  Gender,
+  Role,
+} from '../../common/enums.js';
 
 export class ProfileDto {
   @IsOptional()
@@ -42,6 +48,14 @@ export class ProfileDto {
   @IsString()
   @MaxLength(255)
   apptPreferences?: string;
+
+  @IsOptional()
+  @IsUUID()
+  preferredClinicId?: string;
+
+  @IsOptional()
+  @IsEnum(ConsultationType)
+  preferredConsultationType?: ConsultationType;
 }
 
 export class WalkInDto extends ProfileDto {

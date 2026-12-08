@@ -8,7 +8,12 @@ import {
   Post,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { CurrentUser, Roles, type AuthUser } from '../common/decorators.js';
+import {
+  CurrentUser,
+  Public,
+  Roles,
+  type AuthUser,
+} from '../common/decorators.js';
 import { Role } from '../common/enums.js';
 import { ClinicsService } from './clinics.service.js';
 import { CreateClinicDto, UpdateClinicDto } from './dto/clinic.dto.js';
@@ -19,6 +24,18 @@ export class ClinicsController {
     private readonly clinics: ClinicsService,
     private readonly audit: AuditService,
   ) {}
+
+  /** Names of open clinics, for the registration form (no login needed). */
+  @Public()
+  @Get('directory')
+  async directory() {
+    const clinics = await this.clinics.list(true);
+    return clinics.map((c) => ({
+      id: c.id,
+      name: c.name,
+      location: c.location,
+    }));
+  }
 
   @Get()
   list(@CurrentUser() user: AuthUser) {

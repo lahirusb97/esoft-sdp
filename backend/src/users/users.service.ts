@@ -40,6 +40,19 @@ export async function findAll<T extends Clinic | Service>(
   return found;
 }
 
+/** A patient may only prefer a clinic that exists and is open. */
+async function assertClinicChoosable(
+  manager: EntityManager,
+  clinicId: string | undefined,
+): Promise<void> {
+  if (
+    clinicId &&
+    !(await manager.existsBy(Clinic, { id: clinicId, isActive: true }))
+  ) {
+    throw new BadRequestException('Choose an open clinic');
+  }
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -69,6 +82,7 @@ export class UsersService {
         }),
       );
       if (dto.role === Role.PATIENT) {
+        await assertClinicChoosable(m, dto.preferredClinicId);
         await m.insert(Patient, {
           userId: user.id,
           user,
@@ -76,6 +90,8 @@ export class UsersService {
           gender: dto.gender ?? null,
           address: dto.address ?? null,
           apptPreferences: dto.apptPreferences ?? null,
+          preferredClinicId: dto.preferredClinicId ?? null,
+          preferredConsultationType: dto.preferredConsultationType ?? null,
         });
       } else if (dto.role === Role.DOCTOR) {
         if (await m.existsBy(Doctor, { licenseNumber: dto.licenseNumber! })) {
@@ -184,6 +200,7 @@ export class UsersService {
     await this.users.save(user);
     const changes = defined(patientFields);
     if (user.role === Role.PATIENT && Object.keys(changes).length) {
+      await assertClinicChoosable(this.db.manager, dto.preferredClinicId);
       await this.patients.update({ userId }, changes);
     }
     return this.profile(userId);
