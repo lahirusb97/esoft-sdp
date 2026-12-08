@@ -15,11 +15,15 @@ export function Booking({
   clinicId,
   doctorId,
   serviceId,
+  preferredClinicId,
+  consultationType,
 }: {
   patientId?: string;
   clinicId?: string;
   doctorId?: string;
   serviceId?: string;
+  preferredClinicId?: string;
+  consultationType?: string;
 }) {
   const [choice, setChoice] = useState<{ slot: AvailableSlot; serviceId: string } | null>(null);
   const [round, setRound] = useState(0);
@@ -53,7 +57,7 @@ export function Booking({
         </Panel>
       )}
       <Panel title="Open time slots">
-        <SlotPicker key={round} clinicId={clinicId} doctorId={doctorId} serviceId={serviceId} actionLabel="Book" onSelect={(slot, service) => setChoice({ slot, serviceId: service })} />
+        <SlotPicker key={round} clinicId={clinicId} doctorId={doctorId} serviceId={serviceId} preferredClinicId={preferredClinicId} consultationType={consultationType} actionLabel="Book" onSelect={(slot, service) => setChoice({ slot, serviceId: service })} />
       </Panel>
     </>
   );

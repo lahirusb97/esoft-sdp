@@ -19,6 +19,8 @@ export interface Profile extends User {
     gender: string | null;
     address: string | null;
     apptPreferences: string | null;
+    preferredClinicId: string | null;
+    preferredConsultationType: ConsultationType | null;
   } | null;
 }
 
@@ -55,12 +57,14 @@ export interface Patient {
   dateOfBirth: string | null;
 }
 
+export type ConsultationType = "IN_PERSON" | "ONLINE";
+
 export interface SlotTime {
   id: string;
   date: string;
   startTime: string;
   endTime: string;
-  consultationType: "IN_PERSON" | "ONLINE";
+  consultationType: ConsultationType;
 }
 
 export interface AvailableSlot extends SlotTime {
