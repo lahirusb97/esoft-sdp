@@ -24,11 +24,11 @@ export default function SupportPage() {
 
   return (
     <>
-      <PageHeader title="Support" description="Send a complaint or an inquiry." />
+      <PageHeader title="Support" description="Send an inquiry, a complaint or feedback about your care." />
       <Messages error={error ?? action.error} notice={action.notice} />
       <Panel title="New request">
         <form onSubmit={submit} className="grid max-w-xl gap-4">
-          <SelectField label="Type" name="type" options={[["INQUIRY", "Inquiry"], ["COMPLAINT", "Complaint"]]} />
+          <SelectField label="Type" name="type" options={[["INQUIRY", "Inquiry"], ["COMPLAINT", "Complaint"], ["FEEDBACK", "Feedback"]]} />
           <Field label="Subject" name="subject" maxLength={150} required />
           <TextAreaField label="Details" name="description" maxLength={4000} required />
           <Button type="submit" className="justify-self-start" disabled={action.busy}>Send</Button>

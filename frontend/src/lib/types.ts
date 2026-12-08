@@ -93,7 +93,7 @@ export interface Appointment {
 
 export interface Ticket {
   id: string;
-  type: "COMPLAINT" | "INQUIRY";
+  type: "COMPLAINT" | "INQUIRY" | "FEEDBACK";
   subject: string;
   description: string;
   status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
