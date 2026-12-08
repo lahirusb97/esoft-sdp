@@ -49,6 +49,9 @@ export class SchedulesService {
       where: {
         status: ScheduleStatus.OPEN,
         date: query.date ?? MoreThanOrEqual(today()),
+        ...(query.consultationType && {
+          consultationType: query.consultationType,
+        }),
         doctor: {
           ...(query.doctorId && { userId: query.doctorId }),
           user: { accountStatus: AccountStatus.ACTIVE },

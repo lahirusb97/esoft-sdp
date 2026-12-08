@@ -69,4 +69,8 @@ export class SlotQueryDto {
   @Matches(DATE)
   @IsDateString()
   date?: string;
+
+  @IsOptional()
+  @IsEnum(ConsultationType)
+  consultationType?: ConsultationType;
 }
