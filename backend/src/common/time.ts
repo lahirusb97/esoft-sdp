@@ -4,7 +4,11 @@ export function slotStart(slot: { date: string; startTime: string }): Date {
 }
 
 export function today(): string {
-  const d = new Date();
+  return localDate(new Date());
+}
+
+/** The local calendar date of `d` as YYYY-MM-DD. */
+export function localDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

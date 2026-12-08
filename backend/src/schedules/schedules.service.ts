@@ -180,6 +180,10 @@ export class SchedulesService {
         },
       );
       await m.save(slot);
+      // A moved appointment gets a reminder for its new time.
+      if (moved && active) {
+        await m.update(Appointment, active.id, { reminderSentAt: null });
+      }
       return moved && active
         ? [
             this.notice(

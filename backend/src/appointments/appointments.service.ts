@@ -133,7 +133,11 @@ export class AppointmentsService {
           slot.clinic.id,
         );
       }
-      await m.update(Appointment, id, { schedule: { id: slot.id } });
+      // The new time gets its own reminder.
+      await m.update(Appointment, id, {
+        schedule: { id: slot.id },
+        reminderSentAt: null,
+      });
       return id;
     });
     return this.announce(
