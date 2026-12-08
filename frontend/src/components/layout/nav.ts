@@ -8,6 +8,7 @@ import {
   History,
   LayoutDashboard,
   LifeBuoy,
+  ScrollText,
   Search,
   Stethoscope,
   UserRound,
@@ -62,6 +63,7 @@ const pages: Record<Role, Item[]> = {
     ["/admin/services", "Services", Briefcase],
     ["/admin/tickets", "Support tickets", LifeBuoy],
     ["/admin/reports", "Reports", ChartColumn],
+    ["/admin/audit", "Audit log", ScrollText],
   ],
 };
 

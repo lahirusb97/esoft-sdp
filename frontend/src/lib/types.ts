@@ -110,3 +110,20 @@ export interface Notification {
   status: "PENDING" | "SENT" | "FAILED";
   createdAt: string;
 }
+
+export interface AuditEntry {
+  id: string;
+  timestamp: string;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  ipAddress: string | null;
+  user: { id: string; fullName: string; email: string; role: Role } | null;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
