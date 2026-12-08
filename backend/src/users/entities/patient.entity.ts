@@ -2,11 +2,13 @@ import {
   Column,
   Entity,
   JoinColumn,
+  ManyToOne,
   OneToOne,
   PrimaryColumn,
   type Relation,
 } from 'typeorm';
-import { Gender } from '../../common/enums.js';
+import { Clinic } from '../../clinics/entities/clinic.entity.js';
+import { ConsultationType, Gender } from '../../common/enums.js';
 import { User } from './user.entity.js';
 
 @Entity('patient')
@@ -29,4 +31,15 @@ export class Patient {
 
   @Column({ type: 'varchar', nullable: true })
   apptPreferences: string | null;
+
+  /** The clinic the patient usually wants to visit; booking starts there. */
+  @Column({ type: 'uuid', nullable: true })
+  preferredClinicId: string | null;
+
+  @ManyToOne(() => Clinic, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'preferred_clinic_id' })
+  preferredClinic: Relation<Clinic> | null;
+
+  @Column({ type: 'enum', enum: ConsultationType, nullable: true })
+  preferredConsultationType: ConsultationType | null;
 }

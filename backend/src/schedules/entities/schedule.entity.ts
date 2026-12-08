@@ -15,6 +15,8 @@ import { Doctor } from '../../users/entities/doctor.entity.js';
 
 @Entity('schedule')
 @Index(['doctor', 'date'])
+// Slot search and reports filter on the date alone.
+@Index('idx_schedule_date', ['date'])
 export class Schedule {
   @PrimaryGeneratedColumn('uuid', { name: 'schedule_id' })
   id: string;
