@@ -22,12 +22,14 @@ export function DashboardView() {
       <Messages error={error} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {data?.stats.map((s) => (
-          <Card key={s.label}>
+          <Card key={s.label} className="gap-2 border-t-2 border-t-[#0D5C5E] py-4">
             <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">{s.label}</CardTitle>
+              <CardTitle className="text-[13px] font-medium text-slate-500">{s.label}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-semibold">{s.value}</p>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums text-slate-900">
+                {s.value}
+              </p>
             </CardContent>
           </Card>
         ))}

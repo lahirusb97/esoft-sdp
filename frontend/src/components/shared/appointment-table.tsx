@@ -95,7 +95,7 @@ export function AppointmentTable({
       <Messages error={action.error} notice={action.notice} />
       <DataTable rows={rows} columns={columns} empty={empty} />
       {pending && (
-        <div className="space-y-3 rounded-lg border bg-background p-4">
+        <div className="space-y-3 rounded-xl border border-teal-200/80 bg-teal-50/40 p-4">
           <p className="font-medium">
             {pending.kind === "cancel" ? "Cancel" : "Reschedule"} the appointment on{" "}
             {slotLabel(pending.appointment.schedule)}
