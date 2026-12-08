@@ -35,6 +35,7 @@ export enum AppointmentStatus {
 export enum TicketType {
   COMPLAINT = 'COMPLAINT',
   INQUIRY = 'INQUIRY',
+  FEEDBACK = 'FEEDBACK',
 }
 export enum TicketStatus {
   OPEN = 'OPEN',
@@ -46,6 +47,7 @@ export enum NotificationType {
   RESCHEDULE = 'RESCHEDULE',
   CANCELLATION = 'CANCELLATION',
   SCHEDULE_CHANGE = 'SCHEDULE_CHANGE',
+  REMINDER = 'REMINDER',
   TICKET = 'TICKET',
   ACCOUNT = 'ACCOUNT',
 }

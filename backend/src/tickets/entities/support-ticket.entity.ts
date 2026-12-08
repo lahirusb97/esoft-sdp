@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
   type Relation,
@@ -11,6 +12,8 @@ import { Administrator } from '../../users/entities/administrator.entity.js';
 import { Patient } from '../../users/entities/patient.entity.js';
 
 @Entity('support_ticket')
+// Each patient's own tickets on the Support page.
+@Index('idx_support_ticket_patient', ['patient'])
 export class SupportTicket {
   @PrimaryGeneratedColumn('uuid', { name: 'ticket_id' })
   id: string;

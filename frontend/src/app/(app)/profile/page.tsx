@@ -4,12 +4,14 @@ import { Field, SelectField } from "@/components/forms/fields";
 import { Messages, PageHeader, Panel } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
 import { formValues, patch, post } from "@/lib/api";
+import { consultationTypes } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
-import type { Profile } from "@/lib/types";
+import type { Clinic, Profile } from "@/lib/types";
 
 export default function ProfilePage() {
   const { data, error, reload } = useApi<Profile>("/profile");
   const action = useAction();
+  const clinics = useApi<Clinic[]>("/clinics");
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,7 +34,12 @@ export default function ProfilePage() {
                 <Field label="Date of birth" name="dateOfBirth" type="date" defaultValue={data.patient?.dateOfBirth ?? ""} />
                 <SelectField label="Gender" name="gender" placeholder="Not set" defaultValue={data.patient?.gender ?? ""} options={[["MALE", "Male"], ["FEMALE", "Female"], ["OTHER", "Other"]]} />
                 <Field label="Address" name="address" defaultValue={data.patient?.address ?? ""} />
-                <Field label="Appointment preferences" name="apptPreferences" defaultValue={data.patient?.apptPreferences ?? ""} />
+                {/* Wait for the clinic list so the saved choice can be selected. */}
+                {clinics.data && (
+                  <SelectField label="Preferred clinic" name="preferredClinicId" placeholder="No preference" defaultValue={data.patient?.preferredClinicId ?? ""} options={clinics.data.map((c) => [c.id, c.name])} />
+                )}
+                <SelectField label="Preferred consultation type" name="preferredConsultationType" placeholder="No preference" defaultValue={data.patient?.preferredConsultationType ?? ""} options={consultationTypes} />
+                <Field label="Other appointment preferences" name="apptPreferences" defaultValue={data.patient?.apptPreferences ?? ""} />
               </>
             )}
             <div className="sm:col-span-2">

@@ -20,6 +20,9 @@ import { Receptionist } from '../../users/entities/receptionist.entity.js';
   unique: true,
   where: `"status" <> 'CANCELLED'`,
 })
+// Patients' own lists and status filters (dashboards, reports, reminders).
+@Index('idx_appointment_patient', ['patient'])
+@Index('idx_appointment_status', ['status'])
 export class Appointment {
   @PrimaryGeneratedColumn('uuid', { name: 'appointment_id' })
   id: string;
@@ -51,6 +54,10 @@ export class Appointment {
 
   @Column({ type: 'varchar', nullable: true })
   cancelReason: string | null;
+
+  /** When the "appointment is approaching" reminder was sent; null if not yet. */
+  @Column({ type: 'timestamptz', nullable: true })
+  reminderSentAt: Date | null;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;

@@ -6,6 +6,7 @@ import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
+import { RemindersService } from '../src/appointments/reminders.service.js';
 import { AdminLevel, Role } from '../src/common/enums.js';
 import { Administrator } from '../src/users/entities/administrator.entity.js';
 import { User } from '../src/users/entities/user.entity.js';
@@ -259,6 +260,94 @@ describe('Clinic platform (e2e)', () => {
     expect(pdf.headers['content-type']).toContain('application/pdf');
     for (const agent of [admin, doctor, desk, alice])
       await agent.get('/dashboard').expect(200);
+  });
+
+  it('filters open slots by consultation type', async () => {
+    slots.push(
+      (
+        await doctor
+          .post('/schedules')
+          .send({
+            clinicId: ids.clinic,
+            date: day,
+            startTime: '11:00',
+            endTime: '11:30',
+            consultationType: 'ONLINE',
+          })
+          .expect(201)
+      ).body.id,
+    );
+    const online = (
+      await alice
+        .get('/schedules/available?consultationType=ONLINE')
+        .expect(200)
+    ).body as { id: string; consultationType: string }[];
+    expect(online.map((s) => s.id)).toEqual([slots[4]]);
+    const inPerson = (
+      await alice
+        .get('/schedules/available?consultationType=IN_PERSON')
+        .expect(200)
+    ).body as { id: string; consultationType: string }[];
+    expect(inPerson.map((s) => s.id)).not.toContain(slots[4]);
+    await alice.get('/schedules/available?consultationType=PHONE').expect(400);
+  });
+
+  it('reminds a patient once when the appointment is within 24 hours', async () => {
+    await alice
+      .post('/appointments')
+      .send({ scheduleId: slots[4] })
+      .expect(201);
+    const reminders = app.get(RemindersService);
+    const start = new Date(`${day}T11:00`).getTime();
+    expect(await reminders.sendDue(new Date(start - 25 * 3_600_000))).toBe(0);
+    expect(
+      await reminders.sendDue(new Date(start - 3_600_000)),
+    ).toBeGreaterThan(0);
+    const notes = (await alice.get('/notifications').expect(200)).body;
+    expect(notes.some((n: { type: string }) => n.type === 'REMINDER')).toBe(
+      true,
+    );
+    // Nothing is sent twice.
+    expect(await reminders.sendDue(new Date(start - 1_800_000))).toBe(0);
+  });
+
+  it('stores patient preferences and accepts feedback', async () => {
+    await alice
+      .patch('/profile')
+      .send({
+        preferredClinicId: ids.clinic,
+        preferredConsultationType: 'ONLINE',
+      })
+      .expect(200);
+    const profile = (await alice.get('/profile').expect(200)).body;
+    expect(profile.patient.preferredClinicId).toBe(ids.clinic);
+    expect(profile.patient.preferredConsultationType).toBe('ONLINE');
+    await alice
+      .patch('/profile')
+      .send({ preferredClinicId: '00000000-0000-4000-8000-000000000000' })
+      .expect(400);
+    await alice
+      .post('/tickets')
+      .send({ type: 'FEEDBACK', subject: 'Thanks', description: 'Great care' })
+      .expect(201);
+  });
+
+  it('pages and filters the audit log for administrators only', async () => {
+    await alice.get('/audit-logs').expect(403);
+    const page = (
+      await admin.get('/audit-logs?action=auth.register&pageSize=1').expect(200)
+    ).body;
+    expect(page.total).toBeGreaterThanOrEqual(2);
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].action).toBe('auth.register');
+    expect(page.items[0].user.passwordHash).toBeUndefined();
+  });
+
+  it('sends security headers', async () => {
+    const res = await request(app.getHttpServer()).get('/auth/me');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toBeDefined();
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
   });
 
   it('locks an account after five failures until an admin unlocks it', async () => {

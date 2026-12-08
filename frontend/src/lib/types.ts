@@ -19,6 +19,8 @@ export interface Profile extends User {
     gender: string | null;
     address: string | null;
     apptPreferences: string | null;
+    preferredClinicId: string | null;
+    preferredConsultationType: ConsultationType | null;
   } | null;
 }
 
@@ -55,12 +57,14 @@ export interface Patient {
   dateOfBirth: string | null;
 }
 
+export type ConsultationType = "IN_PERSON" | "ONLINE";
+
 export interface SlotTime {
   id: string;
   date: string;
   startTime: string;
   endTime: string;
-  consultationType: "IN_PERSON" | "ONLINE";
+  consultationType: ConsultationType;
 }
 
 export interface AvailableSlot extends SlotTime {
@@ -89,7 +93,7 @@ export interface Appointment {
 
 export interface Ticket {
   id: string;
-  type: "COMPLAINT" | "INQUIRY";
+  type: "COMPLAINT" | "INQUIRY" | "FEEDBACK";
   subject: string;
   description: string;
   status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
@@ -105,4 +109,21 @@ export interface Notification {
   message: string;
   status: "PENDING" | "SENT" | "FAILED";
   createdAt: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  timestamp: string;
+  action: string;
+  entityType: string | null;
+  entityId: string | null;
+  ipAddress: string | null;
+  user: { id: string; fullName: string; email: string; role: Role } | null;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
 }

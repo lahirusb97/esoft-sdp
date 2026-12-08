@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Response } from 'express';
 import {
   ClientIp,
@@ -25,6 +34,7 @@ const cookieOptions = (): CookieOptions => ({
 });
 
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
@@ -70,6 +80,8 @@ export class AuthController {
     await this.auth.resetPassword(dto, ip);
   }
 
+  // Called on every page load, so it is not rate limited.
+  @SkipThrottle()
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return user;

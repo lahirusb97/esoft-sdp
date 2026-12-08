@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
   type Relation,
@@ -15,6 +16,8 @@ import {
 import { User } from '../../users/entities/user.entity.js';
 
 @Entity('notification')
+// Each user's notification page, newest first.
+@Index('idx_notification_user_created', ['user', 'createdAt'])
 export class Notification {
   @PrimaryGeneratedColumn('uuid', { name: 'notification_id' })
   id: string;
