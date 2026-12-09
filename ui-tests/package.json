@@ -1,0 +1,13 @@
+{
+  "name": "medicare-ui-tests",
+  "private": true,
+  "description": "Selenium WebDriver system tests for the MediCare Clinic web application",
+  "type": "module",
+  "scripts": {
+    "test:chrome": "BROWSER=chrome node --test --test-concurrency=1 --test-reporter=spec",
+    "test:firefox": "BROWSER=firefox node --test --test-concurrency=1 --test-reporter=spec"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.54.0"
+  }
+}

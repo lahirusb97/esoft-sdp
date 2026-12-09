@@ -5,13 +5,13 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { ProfileDto } from '../../users/dto/users.dto.js';
+import { PatientDetailsDto } from '../../users/dto/users.dto.js';
 
-export class RegisterDto extends ProfileDto {
+export class RegisterDto extends PatientDetailsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
-  declare fullName: string;
+  fullName: string;
 
   @IsEmail()
   email: string;

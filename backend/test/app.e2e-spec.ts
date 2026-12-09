@@ -160,6 +160,64 @@ describe('Clinic platform (e2e)', () => {
       .expect(400);
   });
 
+  it('treats SQL in search terms as plain text', async () => {
+    for (const search of ["' OR '1'='1", "'; DROP TABLE appointment; --"]) {
+      const found = (await alice.get('/doctors').query({ search }).expect(200))
+        .body as unknown[];
+      expect(found).toEqual([]);
+      await admin.get('/users').query({ search }).expect(200);
+    }
+    // The tables are still there.
+    await alice.get('/appointments').expect(200);
+  });
+
+  it('refuses a session token that has been altered', async () => {
+    const cookie = (
+      await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ email: 'alice@test.local', password: PASSWORD })
+        .expect(200)
+    ).headers['set-cookie'] as unknown as string[];
+    const token = /access_token=([^;]+)/.exec(cookie.join(';'))![1];
+    const [head, , signature] = token.split('.');
+    // Claim to be the administrator while keeping the old signature.
+    const adminId = (
+      (await admin.get('/auth/me').expect(200)).body as {
+        id: string;
+      }
+    ).id;
+    const payload = Buffer.from(JSON.stringify({ sub: adminId })).toString(
+      'base64url',
+    );
+    await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', `access_token=${head}.${payload}.${signature}`)
+      .expect(401);
+  });
+
+  it('stores a script typed into a form as plain text', async () => {
+    const subject = '<script>alert(1)</script>';
+    await alice
+      .post('/tickets')
+      .send({
+        type: 'INQUIRY',
+        subject,
+        description: '<img src=x onerror=alert(1)>',
+      })
+      .expect(201);
+    const tickets = (await alice.get('/tickets').expect(200)).body as {
+      subject: string;
+    }[];
+    expect(tickets.some((t) => t.subject === subject)).toBe(true);
+  });
+
+  it('requires a name at registration', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: 'noname@test.local', password: PASSWORD })
+      .expect(400);
+  });
+
   it('rejects overlapping slots', async () => {
     await doctor
       .post('/schedules')
@@ -299,7 +357,12 @@ describe('Clinic platform (e2e)', () => {
       .expect(201);
     const reminders = app.get(RemindersService);
     const start = new Date(`${day}T11:00`).getTime();
-    expect(await reminders.sendDue(new Date(start - 25 * 3_600_000))).toBe(0);
+    // Earlier tests book 09:00 to 10:30 on the same day, so the "too early"
+    // check must be more than 24 hours before the first of them.
+    const firstOfDay = new Date(`${day}T09:00`).getTime();
+    expect(await reminders.sendDue(new Date(firstOfDay - 25 * 3_600_000))).toBe(
+      0,
+    );
     expect(
       await reminders.sendDue(new Date(start - 3_600_000)),
     ).toBeGreaterThan(0);

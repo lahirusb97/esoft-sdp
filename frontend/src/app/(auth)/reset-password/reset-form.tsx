@@ -22,7 +22,7 @@ export function ResetForm() {
 
   return (
     <AuthCard title="Set your password" description="Choose a password of at least 8 characters.">
-      <form onSubmit={submit} className="space-y-5">
+      <form method="post" onSubmit={submit} className="space-y-5">
         <Messages error={token ? action.error : "This page needs the link from your email."} notice={action.notice} />
         <Field label="New password" name="password" type="password" minLength={8} autoComplete="new-password" required />
         <Button

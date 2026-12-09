@@ -30,7 +30,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard title="Welcome back" description="Sign in to your account to continue.">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} className="space-y-5">
         <Messages error={action.error} />
         <div className="space-y-2">
           <Label htmlFor="email" className="text-[13px] font-medium text-slate-700">
