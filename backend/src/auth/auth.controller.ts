@@ -81,7 +81,7 @@ export class AuthController {
   }
 
   // Called on every page load, so it is not rate limited.
-  @SkipThrottle()
+  @SkipThrottle({ auth: true })
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return user;

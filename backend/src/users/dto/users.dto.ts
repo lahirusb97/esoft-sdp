@@ -19,13 +19,13 @@ import {
   Role,
 } from '../../common/enums.js';
 
-export class ProfileDto {
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(120)
-  fullName?: string;
-
+/**
+ * Optional patient details shared by the profile, registration and walk-in
+ * forms. The name is declared separately in each form, because a validation
+ * rule such as @IsOptional() is inherited by subclasses and cannot be removed
+ * there.
+ */
+export class PatientDetailsDto {
   @IsOptional()
   @IsString()
   @MaxLength(30)
@@ -58,11 +58,19 @@ export class ProfileDto {
   preferredConsultationType?: ConsultationType;
 }
 
-export class WalkInDto extends ProfileDto {
+export class ProfileDto extends PatientDetailsDto {
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
-  declare fullName: string;
+  fullName?: string;
+}
+
+export class WalkInDto extends PatientDetailsDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  fullName: string;
 
   @IsEmail()
   email: string;

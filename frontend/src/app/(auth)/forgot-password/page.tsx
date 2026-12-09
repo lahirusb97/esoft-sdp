@@ -20,7 +20,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard title="Reset your password" description="We will email you a link.">
-      <form onSubmit={submit} className="space-y-5">
+      <form method="post" onSubmit={submit} className="space-y-5">
         <Messages error={action.error} notice={action.notice} />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Button

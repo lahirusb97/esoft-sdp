@@ -27,7 +27,7 @@ export default function RegisterPage() {
 
   return (
     <AuthCard title="Create your account" description="Register as a patient to book appointments.">
-      <form onSubmit={submit} className="space-y-4">
+      <form method="post" onSubmit={submit} className="space-y-4">
         <Messages error={action.error} />
         <Field label="Full name" name="fullName" autoComplete="name" required />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
